@@ -6,7 +6,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
-import ar.didgetaller.core.PitchDetector
+import ar.didgetaller.core.PitchFrame
 import ar.didgetaller.core.PitchStream
 import ar.didgetaller.core.InstrumentProfile
 import ar.didgetaller.core.RecordingCapture
@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Start ONLY after RECORD_AUDIO permission has been granted by the Activity.
  */
 class MicrophoneEngine(
-    private val onReading: (PitchDetector.Reading)->Unit,
+    private val onReading: (PitchFrame)->Unit,
     private val onError: (String)->Unit,
     private val onTerminal: (CaptureTerminal)->Unit
 ) {
@@ -30,6 +30,7 @@ class MicrophoneEngine(
     @Volatile private var capture:RecordingCapture?=null
     val captureId get()=capture?.id
     @Volatile var instrument=InstrumentProfile.DIDGERIDOO
+    var algorithm = ar.didgetaller.core.PitchAlgorithm.STANDARD
     @Volatile var minHz=35
     @Volatile var maxHz=140
 
@@ -79,7 +80,7 @@ class MicrophoneEngine(
     }
     private fun readLoop(record:AudioRecord,ownedCapture:RecordingCapture) {
         // Freeze one consistent profile/range for this capture. UI changes require stopping first.
-        val stream=PitchStream(instrument,minHz,maxHz);val chunk=ShortArray(CHUNK)
+        val stream=PitchStream(instrument,minHz,maxHz,algorithm=algorithm);val chunk=ShortArray(CHUNK)
         try {
             while(active.get() && audio===record && !Thread.currentThread().isInterrupted) {
                 val n=record.read(chunk,0,CHUNK,AudioRecord.READ_BLOCKING)
@@ -88,7 +89,7 @@ class MicrophoneEngine(
                     break
                 }
                 val reachedLimit=ownedCapture.append(chunk,n)
-                stream.append(chunk,n)?.let {result->
+                stream.appendFrame(chunk,n)?.let {result->
                     // A queued result from an older capture must not reach a new profile/session.
                     mainHandler.post {if(active.get() && audio===record)onReading(result)}
                 }

@@ -51,7 +51,7 @@ class RecordingHandoffTest {
     private fun microphone(onReading: (ar.didgetaller.core.PitchDetector.Reading) -> Unit,
                            onStopped: () -> Unit, onReady: (File) -> Unit, onError: (String) -> Unit,
                            onRecordingDiscarded: (Boolean) -> Unit = {}) =
-        MicrophoneEngine(onReading, onError) { event ->
+        MicrophoneEngine({ onReading(it.yin) }, onError) { event ->
             when (val outcome = event.outcome) {
                 is RecordingCapture.Outcome.Ready -> { onStopped(); onReady(outcome.file) }
                 is RecordingCapture.Outcome.Failed -> { onStopped(); onError(outcome.error.message.orEmpty()) }
@@ -191,8 +191,8 @@ class RecordingHandoffTest {
             instrumentation.runOnMainSync {
                 vm.selectInstrument(InstrumentProfile.NATIVE_AMERICAN_FLUTE)
                 bindRecording(vm, engine)
-                val reading = field(engine, "onReading").get(engine) as (ar.didgetaller.core.PitchDetector.Reading) -> Unit
-                reading(ar.didgetaller.core.PitchDetector.Reading(hz = 440.0, confidence = 0.95))
+                val reading = field(engine, "onReading").get(engine) as (ar.didgetaller.core.PitchFrame) -> Unit
+                reading(ar.didgetaller.core.PitchFrame(ar.didgetaller.core.PitchDetector.Reading(hz = 440.0, confidence = 0.95)))
                 points = vm.sessionTimeline
                 assertEquals(1, points.size)
                 vm.finishSession()
