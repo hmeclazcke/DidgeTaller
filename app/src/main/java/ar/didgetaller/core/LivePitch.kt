@@ -9,9 +9,9 @@ object LivePitch {
         val storedHz:Double?=null)
 
     /** Only the live readout opts into the harmonic inference; saved points retain standard YIN. */
-    fun display(previous: State, reading: PitchDetector.Reading, profile: InstrumentProfile, conventional: State): State {
+    fun display(previous: State, reading: PitchFrame, profile: InstrumentProfile, conventional: State): State {
         val hypothesis = reading.harmonic ?: return conventional
-        return next(previous, reading.copy(hz = hypothesis.hz), profile)
+        return next(previous, reading.yin.copy(hz = hypothesis.hz), profile)
     }
 
     fun next(previous:State,incoming:PitchDetector.Reading,profile:InstrumentProfile):State {

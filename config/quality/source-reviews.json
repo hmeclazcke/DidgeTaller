@@ -8677,7 +8677,7 @@
       "line": 81,
       "kind": "function",
       "name": "readLoop",
-      "semanticHash": "2cd6b4da80f88336eb556d063b2f8bbe4edcb356e8731b63dc9c846c7a3134e9",
+      "semanticHash": "057fa167b6b8b31408135f3708235045aea411fe4d9264c8014c17478de25f28",
       "reason": "Capture creates one immutable stream for its worker. The existing AudioRecord ownership check still excludes readings queued by a retired worker. Existing hardware-loop complexity is unchanged (18). This method has no host-JVM line coverage.",
       "evidence": [
         "app/src/androidTest/java/ar/didgetaller/ui/HarmonicDetectorUiTest.kt",
@@ -8777,18 +8777,6 @@
       "evidence": [
         "tools/pitch-study/AndroidHarmonicParity.kt",
         "app/src/test/java/ar/didgetaller/core/DetectorComparisonTest.kt"
-      ]
-    },
-    "be968b832fef2499a1651fea3b800965d2e5fe1c7c3ecf7ff7995676147d2495": {
-      "file": "app/src/main/java/ar/didgetaller/core/PitchDetector.kt",
-      "line": 10,
-      "kind": "constructor",
-      "name": null,
-      "semanticHash": "eb99a4157c28dae4c8065f9ac2d38cb035b7db7b8c837c1cb0c6cd13b0166ac8",
-      "reason": "The optional harmonic value is separate from conventional Hz, periodicity and diagnostics. Its default preserves existing callers.",
-      "evidence": [
-        "app/src/test/java/ar/didgetaller/core/DetectorComparisonTest.kt",
-        "tools/pitch-study/AndroidHarmonicParity.kt"
       ]
     },
     "7a8b2bb76016ff5aa2a2e305eb2d2446845be8d586da7fa4d4b59a054dddb204": {
@@ -9007,6 +8995,30 @@
         "app/src/androidTest/java/ar/didgetaller/ui/HarmonicDetectorUiTest.kt"
       ],
       "metric_status": "compose-transformation"
+    },
+    "d7a7a7a3f204605a4c98d253d42e919ba7f1b18bbd07a6433b820b4141ed5249": {
+      "file": "app/src/main/java/ar/didgetaller/audio/MicrophoneEngine.kt",
+      "line": 20,
+      "kind": "constructor",
+      "name": null,
+      "semanticHash": "b30866420ef03c46697da98aebd5265bfb4368a20389c79bd55b623cdd566e1b",
+      "reason": "Capture creates one immutable stream for its worker. The existing AudioRecord ownership check still excludes readings queued by a retired worker.",
+      "evidence": [
+        "app/src/androidTest/java/ar/didgetaller/ui/HarmonicDetectorUiTest.kt",
+        "app/src/androidTest/java/ar/didgetaller/audio/RecordingHandoffTest.kt"
+      ]
+    },
+    "2871af276258776e6935abccc4e861ce0a889de1df001fe25999fba2425d28ac": {
+      "file": "app/src/main/java/ar/didgetaller/core/PitchStream.kt",
+      "line": 4,
+      "kind": "constructor",
+      "name": null,
+      "semanticHash": "f10555ce771d7b7861141b9c7033a24dca7241d864ca4b7623c1bf0655ea6070",
+      "reason": "Standard streams need no harmonic workspace. Experimental streams evaluate only the current owned PCM window at the source rate.",
+      "evidence": [
+        "tools/pitch-study/AndroidHarmonicParity.kt",
+        "app/src/test/java/ar/didgetaller/core/DetectorComparisonTest.kt"
+      ]
     }
   }
 }

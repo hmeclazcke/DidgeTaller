@@ -120,13 +120,13 @@ class RecoveryUiTest {
             compose.runOnIdle {vm.selectInstrument(profile)}
             val f=TallerViewModel::class.java.getDeclaredField("mic").apply {isAccessible=true}
             val mic=f.get(vm) as MicrophoneEngine
-            val callback=MicrophoneEngine::class.java.getDeclaredField("onReading").apply {isAccessible=true}.get(mic) as (PitchDetector.Reading)->Unit
+            val callback=MicrophoneEngine::class.java.getDeclaredField("onReading").apply {isAccessible=true}.get(mic) as (ar.didgetaller.core.PitchFrame)->Unit
             // The transport is not used: deterministic PCM enters the production reading callback.
             // A capture UI fixture with no writer or AudioRecord: never claims physical recording.
             compose.runOnIdle {registerSyntheticCapture(mic)}
             val stream=PitchStream(profile,includeVisuals=false)
             val pcm=ShortArray(66150){i->(weights.mapIndexed {h,w->w*sin(2*PI*hz*(h+1)*i/44100)}.sum()/weights.sum()*12000).toInt().toShort()}
-            val readings=pcm.asList().chunked(4096).mapNotNull {stream.append(it.toShortArray())}
+            val readings=pcm.asList().chunked(4096).mapNotNull {stream.appendFrame(it.toShortArray())}
             readings.forEach {r->compose.runOnIdle {callback(r)};android.os.SystemClock.sleep(profile.analysisChunks*93L)}
             compose.runOnIdle {assertTrue("$profile readings=${readings.size}, hz=${vm.reading.hz}, listening=${vm.listening}",vm.stableReading);assertEquals(hz,vm.filteredHz,1.0);assertEquals(profile,vm.instrument);assertEquals(readings.size,vm.sessionTimeline.size)}
             if(limited)capture("$name-before-accessibility-scroll")
@@ -146,7 +146,7 @@ class RecoveryUiTest {
             assertTrue("Discard must fit above navigation",stableDiscard.bottom<=navigation.top)
             capture(name)
             compose.runOnIdle {vm.selectInstrument(if(profile==InstrumentProfile.DIDGERIDOO)InstrumentProfile.NATIVE_AMERICAN_FLUTE else InstrumentProfile.DIDGERIDOO);assertEquals(profile,vm.instrument)}
-            compose.runOnIdle {callback(PitchDetector.Reading());assertEquals(0.0,vm.filteredHz,0.0);assertFalse(vm.stableReading)}
+            compose.runOnIdle {callback(ar.didgetaller.core.PitchFrame(PitchDetector.Reading()));assertEquals(0.0,vm.filteredHz,0.0);assertFalse(vm.stableReading)}
             if(limited)compose.onNodeWithText(uiText(R.string.recording_waiting_stable)).performScrollTo()
             compose.onNodeWithText(uiText(R.string.recording_waiting_stable)).assertIsDisplayed()
             if(limited)compose.onNodeWithTag("discard-recording").performScrollTo()
@@ -155,7 +155,7 @@ class RecoveryUiTest {
             assertEquals(stableSave,compose.onNodeWithTag("recording-primary").fetchSemanticsNode().boundsInRoot)
             assertEquals(stableDiscard,compose.onNodeWithTag("discard-recording").fetchSemanticsNode().boundsInRoot)
             capture("$name-silence")
-            compose.runOnIdle {callback(PitchDetector.Reading(confidence=.52,rms=.10));assertEquals(0.0,vm.filteredHz,0.0)}
+            compose.runOnIdle {callback(ar.didgetaller.core.PitchFrame(PitchDetector.Reading(confidence=.52,rms=.10)));assertEquals(0.0,vm.filteredHz,0.0)}
             if(limited)compose.onNodeWithText(uiText(R.string.ui_signal_present_uncertain_frequency)).performScrollTo()
             compose.onNodeWithText(uiText(R.string.ui_signal_present_uncertain_frequency)).assertIsDisplayed()
             if(limited)compose.onNodeWithTag("discard-recording").performScrollTo()
@@ -182,13 +182,13 @@ class RecoveryUiTest {
         val originalIndex=prefs.getString("recordings",null)
         show()
         val mic=TallerViewModel::class.java.getDeclaredField("mic").apply {isAccessible=true}.get(vm)
-        val callback=MicrophoneEngine::class.java.getDeclaredField("onReading").apply {isAccessible=true}.get(mic) as (PitchDetector.Reading)->Unit
+        val callback=MicrophoneEngine::class.java.getDeclaredField("onReading").apply {isAccessible=true}.get(mic) as (ar.didgetaller.core.PitchFrame)->Unit
         compose.runOnIdle {
             registerSyntheticCapture(mic as MicrophoneEngine)
         }
         fun deliver(samples:ShortArray) {
             val stream=PitchStream(InstrumentProfile.DIDGERIDOO,includeVisuals=false)
-            val reading=samples.asList().chunked(4096).mapNotNull {stream.append(it.toShortArray())}.last()
+            val reading=samples.asList().chunked(4096).mapNotNull {stream.appendFrame(it.toShortArray())}.last()
             compose.runOnIdle {callback(reading)}
         }
         val random=java.util.Random(326)

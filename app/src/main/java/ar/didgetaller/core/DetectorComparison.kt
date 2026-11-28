@@ -42,8 +42,8 @@ class DetectorComparison(val frames: List<Frame>, val durationMs: Long, val hopM
                 val count = source.read(end, chunk)
                 require(count == minOf(CHUNK.toLong(), source.frameCount - end).toInt())
                 end += count
-                stream.append(chunk, count)?.let { reading ->
-                    val standard = LivePitch.next(LivePitch.State(), reading, profile).storedHz
+                stream.appendFrame(chunk, count)?.let { reading ->
+                    val standard = LivePitch.next(LivePitch.State(), reading.yin, profile).storedHz
                     val assisted = reading.harmonic?.hz?.takeIf { it > 0.0 }
                     frames += Frame((end - profile.windowSamples / 2) * 1000.0 / rate, standard, assisted)
                 }

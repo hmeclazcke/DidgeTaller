@@ -10,8 +10,8 @@ class DetectorComparisonTest {
         val conventional = LivePitch.State(hz = 102.0, storedHz = 102.0)
         val raw = PitchDetector.Reading(hz = 102.0, confidence = .96)
         val profile = InstrumentProfile.DIDGERIDOO
-        assertSame(conventional, LivePitch.display(LivePitch.State(), raw, profile, conventional))
-        val assisted = raw.copy(harmonic = HarmonicEstimate(68.0, .33))
+        assertSame(conventional, LivePitch.display(LivePitch.State(), PitchFrame(raw), profile, conventional))
+        val assisted = PitchFrame(raw, HarmonicEstimate(68.0, .33))
         assertEquals(68.0, LivePitch.display(LivePitch.State(), assisted, profile, conventional).hz, 0.0)
         assertEquals(PitchAlgorithm.STANDARD, PitchAlgorithm.HARMONIC.forCapture(false))
         assertEquals(PitchAlgorithm.HARMONIC, PitchAlgorithm.HARMONIC.forCapture(true))

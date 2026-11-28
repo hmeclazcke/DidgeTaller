@@ -6,7 +6,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
-import ar.didgetaller.core.PitchDetector
+import ar.didgetaller.core.PitchFrame
 import ar.didgetaller.core.PitchStream
 import ar.didgetaller.core.InstrumentProfile
 import ar.didgetaller.core.RecordingCapture
@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Start ONLY after RECORD_AUDIO permission has been granted by the Activity.
  */
 class MicrophoneEngine(
-    private val onReading: (PitchDetector.Reading)->Unit,
+    private val onReading: (PitchFrame)->Unit,
     private val onError: (String)->Unit,
     private val onTerminal: (CaptureTerminal)->Unit
 ) {
@@ -89,7 +89,7 @@ class MicrophoneEngine(
                     break
                 }
                 val reachedLimit=ownedCapture.append(chunk,n)
-                stream.append(chunk,n)?.let {result->
+                stream.appendFrame(chunk,n)?.let {result->
                     // A queued result from an older capture must not reach a new profile/session.
                     mainHandler.post {if(active.get() && audio===record)onReading(result)}
                 }

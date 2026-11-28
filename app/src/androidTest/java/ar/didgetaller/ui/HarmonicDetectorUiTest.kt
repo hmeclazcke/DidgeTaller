@@ -80,8 +80,8 @@ class HarmonicDetectorUiTest {
             vm.selectPitchAlgorithm(PitchAlgorithm.STANDARD)
             assertEquals(PitchAlgorithm.HARMONIC, vm.pitchAlgorithm)
             recording.begin(id, 1L, InstrumentProfile.DIDGERIDOO)
-            val deliver = vm.javaClass.getDeclaredMethod("onLiveReading", PitchDetector.Reading::class.java).apply { isAccessible = true }
-            deliver.invoke(vm, PitchDetector.Reading(hz = 102.0, confidence = .95, harmonic = HarmonicEstimate(68.0, .9)))
+            val deliver = vm.javaClass.getDeclaredMethod("onLiveReading", PitchFrame::class.java).apply { isAccessible = true }
+            deliver.invoke(vm, PitchFrame(PitchDetector.Reading(hz = 102.0, confidence = .95), HarmonicEstimate(68.0, .9)))
             assertEquals(68.0, vm.filteredHz, 0.0)
             assertEquals(102.0, recording.state.points.single().hz!!, 0.0)
             recording.saving()
@@ -151,11 +151,11 @@ class HarmonicDetectorUiTest {
                 val a = 2 * PI * freq * (i + n * 4096) / 44100
                 (12000 * sin(a * 3) + 1600 * sin(a * 4)).toInt().toShort()
             } }
-            repeat(64) { stream.append(chunks[it % chunks.size]) }
+            repeat(64) { stream.appendFrame(chunks[it % chunks.size]) }
             val cpu = mutableListOf<Double>()
             repeat(96) {
                 val start = Debug.threadCpuTimeNanos()
-                val reading = stream.append(chunks[it % chunks.size])
+                val reading = stream.appendFrame(chunks[it % chunks.size])
                 if (reading != null) cpu += (Debug.threadCpuTimeNanos() - start) / 1e6
             }
             cpu.sort()

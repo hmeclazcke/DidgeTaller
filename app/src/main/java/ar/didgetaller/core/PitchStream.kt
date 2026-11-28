@@ -1,5 +1,8 @@
 package ar.didgetaller.core
 
+/** One acquired window, with the conventional observation preserved verbatim. */
+data class PitchFrame(val yin: PitchDetector.Reading, val harmonic: HarmonicEstimate? = null)
+
 /** The microphone's bounded PCM window and cadence, independent of Android and chart policy. */
 class PitchStream(
     val instrument:InstrumentProfile,
@@ -34,11 +37,11 @@ class PitchStream(
             diagnostic=it
             observe?.invoke(it)
         }
-        return selectedReading(reading.copy(diagnostic=diagnostic))
+        return reading.copy(diagnostic=diagnostic)
     }
 
-    private fun selectedReading(yin: PitchDetector.Reading): PitchDetector.Reading {
-        val detector = assistant ?: return yin
-        return yin.copy(harmonic = detector.estimate(window,sampleRate,instrument,maxHz,yin))
+    fun appendFrame(pcm: ShortArray, count: Int = pcm.size): PitchFrame? {
+        val yin = append(pcm, count) ?: return null
+        return PitchFrame(yin, assistant?.estimate(window, sampleRate, instrument, maxHz, yin))
     }
 }

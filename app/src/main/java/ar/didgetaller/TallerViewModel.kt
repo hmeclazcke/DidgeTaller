@@ -306,11 +306,12 @@ class TallerViewModel internal constructor(
     val measurements get()=library.measurements
     val designs get()=library.designs
 
-    private fun onLiveReading(incoming:PitchDetector.Reading) {
+    private fun onLiveReading(frame: ar.didgetaller.core.PitchFrame) {
+        val incoming = frame.yin
         reading=incoming
         val previous = LivePitch.State(filteredHz,consecutiveReadings,lastMeasuredHz)
         val conventional = LivePitch.next(previous,incoming,instrument)
-        val live = LivePitch.display(previous, incoming, instrument, conventional)
+        val live = LivePitch.display(previous, frame, instrument, conventional)
         acousticSample=incoming.diagnostic?.let {diagnosticHistory.record(SystemClock.elapsedRealtime(),incoming,conventional,instrument)}
         filteredHz=live.hz;consecutiveReadings=live.consecutive;lastMeasuredHz=live.lastMeasuredHz
         recording.append(SessionAnalysis.Point(

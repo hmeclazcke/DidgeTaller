@@ -27,11 +27,11 @@ private fun streamingAllocation(profile: InstrumentProfile, algorithm: PitchAlgo
     val stream = PitchStream(profile, algorithm = algorithm)
     val tone = challenge(true).first { it.profile == profile }.pcm
     val chunks = tone.asList().chunked(4096).map { it.toShortArray() }
-    repeat(64) { stream.append(chunks[it % chunks.size]) }
+    repeat(64) { stream.appendFrame(chunks[it % chunks.size]) }
     val costs = mutableListOf<Long>()
     repeat(96) {
         val start = bean.currentThreadAllocatedBytes
-        val reading = stream.append(chunks[it % chunks.size])
+        val reading = stream.appendFrame(chunks[it % chunks.size])
         val bytes = bean.currentThreadAllocatedBytes - start
         if (reading != null) costs += bytes
     }
