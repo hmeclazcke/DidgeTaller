@@ -255,7 +255,11 @@ class ConstructionUiTest {
         assertEquals("a,32,40,1500\nb,70,80,1500",ConstructionStore(app).catalog()["pipes"])
         click("pvc-catalog-editor")
         click("pvc-pipe-0");compose.onNodeWithTag("pvc-pipe-0-a").performClick();field("cut-0", "800")
-        click("pvc-add-segment")
+        val addSegment = compose.onNodeWithTag("pvc-add-segment")
+        compose.waitUntil(5000) {
+            addSegment.performScrollTo().isDisplayed()
+        }
+        addSegment.assertIsEnabled().performClick()
         click("pvc-fitting-0");compose.onNodeWithTag("pvc-fitting-0-c").performClick()
         click("pvc-pipe-1");compose.onNodeWithTag("pvc-pipe-1-b").performClick();field("cut-1", "650")
         screenshot("pvc-editor")

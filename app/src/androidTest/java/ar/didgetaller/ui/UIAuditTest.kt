@@ -233,12 +233,12 @@ class UIAuditTest {
         shot("medir")
         compose.onNodeWithText(uiText(R.string.ui_limit_min_settings, vm.recordingLimitSeconds/60)).performClick();shot("ajustes-captura")
         compose.onNodeWithContentDescription(uiText(R.string.ui_laboratory)).performClick();shot("laboratorio")
-        compose.onNodeWithText(uiText(R.string.ui_design),useUnmergedTree=true).performClick();shot("disenar")
-        compose.onNodeWithText(uiText(R.string.ui_bore_points)).performScrollTo();shot("perfil")
-        compose.onNodeWithText(uiText(R.string.ui_estimated_resonances)).performScrollTo();shot("simulacion")
-        compose.onNodeWithText(uiText(R.string.ui_spectrum),useUnmergedTree=true).performScrollTo().performClick();shot("espectro-vacio")
-        compose.onNodeWithText(uiText(R.string.ui_search),useUnmergedTree=true).performScrollTo().performClick();shot("buscar")
-        compose.onNodeWithText(uiText(R.string.ui_guide),useUnmergedTree=true).performScrollTo().performClick();shot("guia")
+        assertDesignStep();shot("disenar")
+        showBoreGeometry();shot("perfil")
+        showWizardPredictions();shot("simulacion")
+        openLabTool(R.string.ui_live_spectrum);shot("espectro-vacio")
+        openLabTool(R.string.wizard_advanced_search);shot("buscar")
+        openLabTool(R.string.ui_guide);shot("guia")
         compose.onNodeWithContentDescription(uiText(R.string.ui_back_to_laboratory)).performClick()
         compose.onNodeWithTag("lab-home").assertIsDisplayed()
         compose.onNodeWithContentDescription(uiText(R.string.ui_library)).performClick();shot("biblioteca")
@@ -312,22 +312,52 @@ class UIAuditTest {
         compose.waitUntil(10000){vm.sessionPhase==SessionPhase.IDLE}
         compose.runOnIdle {vm.fullScreen=false;vm.clearMessage()}
         compose.onNodeWithContentDescription(uiText(R.string.ui_laboratory)).performClick()
-        compose.onNodeWithText(uiText(R.string.ui_design),useUnmergedTree=true).performClick();shot("disenar")
-        frame(uiText(R.string.ui_bore_points),"lab-screen");shot("perfil-controles")
-        frame(uiText(R.string.ui_overall_dimensions),"lab-screen");shot("dimensiones")
-        frame(uiText(R.string.ui_estimated_resonances),"lab-screen");shot("simulacion")
-        compose.onNodeWithText(uiText(R.string.ui_search),useUnmergedTree=true).performScrollTo().performClick()
+        assertDesignStep();shot("disenar")
+        showBoreGeometry();shot("perfil-controles")
+        compose.onNodeWithText(uiText(R.string.ui_length)).performScrollTo().assertIsDisplayed();shot("dimensiones")
+        showWizardPredictions();shot("simulacion")
+        openLabTool(R.string.wizard_advanced_search)
         compose.onNodeWithText(uiText(R.string.ui_find_an_approximate_geometry)).performScrollTo().performClick();shot("busqueda-progreso")
         compose.runOnIdle {vm.cancelOptimization();vm.clearMessage()}
         compose.onNodeWithContentDescription(uiText(R.string.ui_library)).performClick();shot("biblioteca")
         compose.onNodeWithTag("session-${session.id}").performScrollTo().performClick();shot("detalle")
     }
-    private fun frame(text:String,tag:String){
-        val target=compose.onNodeWithText(text).performScrollTo().fetchSemanticsNode().boundsInRoot
-        val container=compose.onNodeWithTag(tag)
-        val offset=target.top-container.fetchSemanticsNode().boundsInRoot.top-24f
-        container.performSemanticsAction(SemanticsActions.ScrollBy){it(0f,offset)}
-        compose.waitForIdle()
+    private fun assertDesignStep() {
+        compose.onNodeWithTag("construction-workspace").assertIsDisplayed()
+        compose.onNodeWithTag("construction-step-0").assertIsSelected()
+    }
+    private fun showBoreGeometry() {
+        compose.onNodeWithTag("construction-advanced").performScrollTo().performClick()
+        compose.onNodeWithTag("construction-geometry").performScrollTo().assertIsDisplayed()
+    }
+    private fun showWizardPredictions() {
+        compose.onNodeWithTag("construction-step-1").performClick().assertIsSelected()
+        compose.onNodeWithTag("stock-kind-BOARDS").performScrollTo().performClick()
+        for ((key, value) in mapOf("stockLength" to "1550", "stockWidth" to "150", "stockThickness" to "80")) {
+            compose.onNodeWithTag("construction-$key").performScrollTo().performTextReplacement(value)
+        }
+        compose.runOnUiThread {
+            val activity = compose.activity
+            (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                .hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
+        }
+        compose.onNodeWithTag("stock-confirmed").performScrollTo().performClick()
+        compose.onNodeWithTag("construction-step-2").performClick().assertIsSelected()
+        compose.waitUntil(20000) { compose.onAllNodesWithTag("construction-plan-summary").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(uiText(R.string.wizard_predictions)).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasTestTag("construction-profile") and hasParent(hasAnyChild(hasTestTag("construction-validate"))))
+            .performScrollTo().assertIsDisplayed()
+    }
+    private fun openLabTool(label: Int) {
+        if (compose.onNodeWithTag("lab-screen").isDisplayed()) {
+            compose.onNodeWithContentDescription(uiText(R.string.ui_back_to_laboratory)).performClick()
+        } else {
+            compose.onNodeWithContentDescription(uiText(R.string.ui_close)).performClick()
+            compose.onNodeWithText(uiText(R.string.wizard_leave)).performClick()
+        }
+        compose.onNodeWithTag("lab-home").assertIsDisplayed()
+        compose.onNodeWithText(uiText(label)).performScrollTo().performClick()
+        compose.onNodeWithTag("lab-screen").assertIsDisplayed()
     }
     @Test fun finalDesignCardsAndResonancesAppearance(){
         compose.onNodeWithContentDescription(uiText(R.string.ui_library)).performClick()
@@ -338,8 +368,8 @@ class UIAuditTest {
             if(r>g*1.5 && r>b*2 && r>40)redPixels++}
         assertEquals("El fondo destructivo no debe asomar en reposo",0,redPixels)
         compose.onNodeWithContentDescription(uiText(R.string.ui_laboratory)).performClick()
-        compose.onNodeWithText(uiText(R.string.ui_design),useUnmergedTree=true).performClick()
-        frame(uiText(R.string.ui_estimated_resonances),"lab-screen");shot("simulacion")
+        assertDesignStep()
+        showWizardPredictions();shot("simulacion")
     }
     @Test fun inventory(){
         shot("medir")
@@ -351,15 +381,14 @@ class UIAuditTest {
         compose.runOnIdle {vm.fullScreen=false;vm.finishSession()}
         compose.waitUntil(10000){vm.sessionPhase==SessionPhase.IDLE}
         compose.runOnIdle {vm.clearMessage()}
-        compose.onNodeWithContentDescription(uiText(R.string.ui_laboratory)).performClick();shot("laboratorio");compose.onNodeWithText(uiText(R.string.ui_design),useUnmergedTree=true).performClick();shot("disenar")
-        compose.onNodeWithText(uiText(R.string.ui_bore_points)).performScrollTo();shot("perfil")
-        compose.onNodeWithText(uiText(R.string.ui_estimated_resonances)).performScrollTo();shot("simulacion")
-        top("lab-screen")
-        compose.onNodeWithText(uiText(R.string.ui_spectrum),useUnmergedTree=true).performClick();compose.waitUntil {vm.labTab==1};shot("espectro-vivo-vacio")
-        compose.onNodeWithText(uiText(R.string.ui_search),useUnmergedTree=true).performScrollTo().performClick();compose.waitUntil {vm.labTab==2};shot("buscar")
+        compose.onNodeWithContentDescription(uiText(R.string.ui_laboratory)).performClick();shot("laboratorio");assertDesignStep();shot("disenar")
+        showBoreGeometry();shot("perfil")
+        showWizardPredictions();shot("simulacion")
+        openLabTool(R.string.ui_live_spectrum);compose.waitUntil {vm.labTab==1};shot("espectro-vivo-vacio")
+        openLabTool(R.string.wizard_advanced_search);compose.waitUntil {vm.labTab==2};shot("buscar")
         compose.onNodeWithText(uiText(R.string.ui_find_an_approximate_geometry)).performScrollTo().performClick();shot("busqueda-progreso")
         compose.runOnIdle {vm.cancelOptimization();vm.clearMessage()}
-        top("lab-screen");compose.onNodeWithText(uiText(R.string.ui_guide),useUnmergedTree=true).performClick();shot("guia")
+        openLabTool(R.string.ui_guide);shot("guia")
         compose.onNodeWithContentDescription(uiText(R.string.ui_library)).performClick();shot("biblioteca")
         compose.onNodeWithText(uiText(R.string.ui_designs),useUnmergedTree=true).performClick();shot("disenos")
         compose.onNodeWithText(uiText(R.string.ui_sessions),useUnmergedTree=true).performClick()
